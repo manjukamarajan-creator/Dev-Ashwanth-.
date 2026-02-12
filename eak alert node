@@ -1,0 +1,49 @@
+const int sensorPin = A0;      // Moisture sensor signal pin
+const int alertPin = 8;        // Buzzer or LED pin
+
+const int threshold = 500;     // Value below 500 = Water detected
+const unsigned long confirmTime = 30000; // 30 seconds
+
+unsigned long leakStartTime = 0;
+bool leakDetected = false;
+
+// 2. Setup Function (Runs once)
+void setup() {
+  pinMode(alertPin, OUTPUT);
+  digitalWrite(alertPin, LOW); // Start with alarm OFF
+  Serial.begin(9600); 
+  Serial.println("System Active - Monitoring for leaks...");
+}
+
+// 3. Loop Function (Runs forever)
+void loop() {
+  int sensorValue = analogRead(sensorPin);
+
+  // Monitor values in Serial Monitor to calibrate
+  Serial.print("Sensor Level: ");
+  Serial.println(sensorValue);
+
+  // Logic: Check if water is detected
+  if (sensorValue < threshold) {
+    if (!leakDetected) {
+      leakDetected = true;
+      leakStartTime = millis();
+      Serial.println("Water detected! Timing for 30 seconds...");
+    }
+
+    // Check if the water has stayed for 30 seconds
+    if (millis() - leakStartTime >= confirmTime) {
+      digitalWrite(alertPin, HIGH); // TRIGGER ALARM
+      Serial.println("!!! LEAK CONFIRMED - ALARM ACTIVE !!!");
+    }
+  } else {
+    // If it dries up, reset the alarm and timer
+    if (leakDetected) {
+      Serial.println("Sensor dry. Resetting...");
+    }
+    leakDetected = false;
+    digitalWrite(alertPin, LOW);
+  }
+
+  delay(500); // Wait 0.5s before next check
+} 
